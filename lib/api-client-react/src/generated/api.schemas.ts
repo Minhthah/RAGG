@@ -24,6 +24,19 @@ export interface LoginBody {
   password: string;
 }
 
+export interface RegisterBody {
+  /**
+   * @minLength 3
+   * @maxLength 32
+   */
+  username: string;
+  /**
+   * @minLength 6
+   * @maxLength 128
+   */
+  password: string;
+}
+
 export interface User {
   id: number;
   username: string;

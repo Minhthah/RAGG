@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -125,8 +124,14 @@ export default function Login() {
           </CardContent>
         </Card>
         
-        <p className="text-center text-xs text-muted-foreground mt-8">
-          Yêu cầu cấp quyền truy cập từ quản trị viên hệ thống.
+        <p className="text-center text-sm text-muted-foreground mt-8">
+          Chưa có tài khoản?{" "}
+          <Link
+            href="/register"
+            className="text-primary font-medium hover:underline"
+          >
+            Đăng ký ngay
+          </Link>
         </p>
       </div>
     </div>

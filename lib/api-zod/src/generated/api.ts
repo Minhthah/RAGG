@@ -34,6 +34,36 @@ export const LoginResponse = zod.object({
 });
 
 /**
+ * @summary Register a new user account
+ */
+export const registerBodyUsernameMin = 3;
+export const registerBodyUsernameMax = 32;
+
+export const registerBodyPasswordMin = 6;
+export const registerBodyPasswordMax = 128;
+
+export const RegisterBody = zod.object({
+  username: zod
+    .string()
+    .min(registerBodyUsernameMin)
+    .max(registerBodyUsernameMax),
+  password: zod
+    .string()
+    .min(registerBodyPasswordMin)
+    .max(registerBodyPasswordMax),
+});
+
+export const RegisterResponse = zod.object({
+  token: zod.string(),
+  user: zod.object({
+    id: zod.number(),
+    username: zod.string(),
+    role: zod.string(),
+    createdAt: zod.string(),
+  }),
+});
+
+/**
  * @summary Get current user
  */
 export const GetMeResponse = zod.object({
