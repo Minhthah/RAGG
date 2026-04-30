@@ -9,13 +9,27 @@ import {
   Document
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { UploadCloud, Trash2, File as FileIcon, FileText, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import {
+  UploadCloud,
+  Trash2,
+  File as FileIcon,
+  FileText,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  ShieldCheck,
+  ShieldAlert,
+  ShieldX,
+  Eye,
+  ScanSearch,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { DocumentDetailDialog } from "@/components/document-detail-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,6 +46,7 @@ export default function Upload() {
   const queryClient = useQueryClient();
   const [isDragging, setIsDragging] = useState(false);
   const [docToDelete, setDocToDelete] = useState<number | null>(null);
+  const [docToView, setDocToView] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: documents, isLoading } = useListDocuments({
@@ -40,8 +55,18 @@ export default function Upload() {
 
   const uploadMutation = useUploadDocument({
     mutation: {
-      onSuccess: () => {
-        toast.success("Tải lên tài liệu thành công. Đang xử lý phân đoạn...");
+      onSuccess: (doc) => {
+        if (doc.status === "blocked" || doc.scanVerdict === "dangerous") {
+          toast.error(
+            `Tài liệu "${doc.filename}" đã bị chặn do phát hiện mối đe doạ.`,
+          );
+        } else if (doc.scanVerdict === "warning") {
+          toast.warning(
+            `Tài liệu "${doc.filename}" được nạp nhưng có cảnh báo bảo mật.`,
+          );
+        } else {
+          toast.success("Tải lên tài liệu thành công.");
+        }
         queryClient.invalidateQueries({ queryKey: getListDocumentsQueryKey() });
       },
       onError: (error) => {
@@ -120,11 +145,31 @@ export default function Upload() {
         return <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/20 gap-1"><CheckCircle2 size={12} /> Sẵn sàng</Badge>;
       case 'processing':
         return <Badge variant="outline" className="bg-blue-500/10 text-blue-600 border-blue-500/20 gap-1"><Loader2 size={12} className="animate-spin" /> Đang xử lý</Badge>;
+      case 'scanning':
+        return <Badge variant="outline" className="bg-blue-500/10 text-blue-600 border-blue-500/20 gap-1"><ScanSearch size={12} className="animate-pulse" /> Đang quét</Badge>;
+      case 'blocked':
+        return <Badge variant="destructive" className="gap-1"><ShieldX size={12} /> Bị chặn</Badge>;
       case 'error':
         return <Badge variant="destructive" className="gap-1"><AlertCircle size={12} /> Lỗi</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
+  };
+
+  const getVerdictBadge = (verdict: string | null | undefined) => {
+    if (!verdict) {
+      return <span className="text-xs text-muted-foreground">—</span>;
+    }
+    if (verdict === "clean") {
+      return <Badge variant="outline" className="gap-1 bg-green-500/10 text-green-600 border-green-500/20"><ShieldCheck size={12} /> An toàn</Badge>;
+    }
+    if (verdict === "warning") {
+      return <Badge variant="outline" className="gap-1 bg-amber-500/10 text-amber-600 border-amber-500/20"><ShieldAlert size={12} /> Cảnh báo</Badge>;
+    }
+    if (verdict === "dangerous") {
+      return <Badge variant="outline" className="gap-1 bg-red-500/10 text-red-600 border-red-500/20"><ShieldX size={12} /> Nguy hiểm</Badge>;
+    }
+    return <Badge variant="secondary">{verdict}</Badge>;
   };
 
   return (
@@ -199,22 +244,27 @@ export default function Upload() {
                   <TableRow>
                     <TableHead>Tên tệp</TableHead>
                     <TableHead>Trạng thái</TableHead>
+                    <TableHead>Quét bảo mật</TableHead>
                     <TableHead>Dung lượng</TableHead>
                     <TableHead className="text-right">Phân đoạn</TableHead>
                     <TableHead>Ngày tải lên</TableHead>
-                    <TableHead className="w-[80px]"></TableHead>
+                    <TableHead className="w-[110px] text-right">Thao tác</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {documents?.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
+                      <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">
                         Chưa có tài liệu nào. Hãy tải lên tài liệu đầu tiên của bạn.
                       </TableCell>
                     </TableRow>
                   ) : (
                     documents?.map((doc) => (
-                      <TableRow key={doc.id}>
+                      <TableRow
+                        key={doc.id}
+                        className="cursor-pointer hover:bg-muted/50"
+                        onClick={() => setDocToView(doc.id)}
+                      >
                         <TableCell className="font-medium">
                           <div className="flex items-center gap-2">
                             {doc.mimeType?.includes('pdf') ? 
@@ -227,16 +277,27 @@ export default function Upload() {
                           </div>
                         </TableCell>
                         <TableCell>{getStatusBadge(doc.status)}</TableCell>
+                        <TableCell>{getVerdictBadge(doc.scanVerdict)}</TableCell>
                         <TableCell className="text-muted-foreground">{formatBytes(doc.sizeBytes)}</TableCell>
                         <TableCell className="text-right">{doc.chunkCount}</TableCell>
                         <TableCell className="text-muted-foreground text-sm">
                           {format(new Date(doc.createdAt), "dd/MM/yyyy HH:mm", { locale: vi })}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            title="Xem chi tiết"
+                            onClick={() => setDocToView(doc.id)}
+                          >
+                            <Eye size={16} />
+                          </Button>
                           <Button 
                             variant="ghost" 
                             size="icon" 
                             className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                            title="Xoá"
                             onClick={() => setDocToDelete(doc.id)}
                           >
                             <Trash2 size={16} />
@@ -273,6 +334,11 @@ export default function Upload() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <DocumentDetailDialog
+        documentId={docToView}
+        onClose={() => setDocToView(null)}
+      />
     </div>
   );
 }

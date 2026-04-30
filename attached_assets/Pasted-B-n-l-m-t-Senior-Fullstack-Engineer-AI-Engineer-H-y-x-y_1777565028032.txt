@@ -1,0 +1,175 @@
+Bạn là một Senior Fullstack Engineer + AI Engineer.
+
+Hãy xây dựng một hệ thống "Enterprise RAG AI Platform" hoàn chỉnh, có frontend + backend + database + AI integration, theo yêu cầu sau:
+
+====================================================
+🎯 MỤC TIÊU HỆ THỐNG
+====================================================
+Xây dựng nền tảng AI nội bộ cho doanh nghiệp có khả năng:
+- Upload tài liệu (PDF, TXT)
+- Phân tích và lưu trữ embedding
+- Chat AI dựa trên dữ liệu nội bộ (RAG)
+- Dashboard giám sát hệ thống
+- Real-time notification bằng WebSocket
+
+====================================================
+🧱 KIẾN TRÚC TỔNG THỂ
+====================================================
+
+1. Frontend:
+- React + Vite
+- UI dashboard (Tailwind hoặc Ant Design)
+- Gồm các trang:
+  - Login
+  - Dashboard
+  - Upload tài liệu
+  - Chat AI
+  - Logs / Monitoring
+
+2. Backend:
+- Node.js + Express
+- Socket.io (real-time)
+- REST API + WebSocket
+- Middleware bảo mật (helmet, cors, rate limit)
+
+3. Database:
+- PostgreSQL (ưu tiên Supabase)
+- Lưu:
+  - documents
+  - embeddings (vector)
+  - logs
+  - users
+
+4. AI:
+- LangChain
+- Google Generative AI (Gemini)
+- Embeddings: embedding-001
+- LLM: gemini-1.5-flash
+
+====================================================
+⚙️ CHỨC NĂNG CHÍNH
+====================================================
+
+1. 🔐 Authentication
+- Login bằng username/password
+- JWT token
+- Middleware bảo vệ API
+
+2. 📥 Upload tài liệu
+- Hỗ trợ PDF, TXT
+- Dùng multer
+- Parse nội dung
+- Chunk text (RecursiveCharacterTextSplitter)
+- Generate embedding
+- Lưu vào PostgreSQL (vector)
+
+3. 🧠 RAG Chat
+- Nhận câu hỏi
+- Embed câu hỏi
+- Query vector similarity (pgvector)
+- Lấy top 3 context
+- Gửi vào LLM
+- Trả kết quả
+
+4. 🤖 AI Summary
+- Sau khi upload → tự động tóm tắt tài liệu
+- Trả về frontend
+
+5. 📡 WebSocket (Socket.io)
+- Thông báo real-time:
+  - Upload hoàn tất
+  - Cảnh báo bảo mật
+- Frontend nhận event
+
+6. 📊 Dashboard
+- Hiển thị:
+  - Số documents
+  - Số chunks
+  - Độ trễ query
+  - Hàng đợi xử lý
+- Chart thống kê
+
+7. 🛡️ Security
+- Helmet
+- CORS config đúng domain
+- Rate limiting
+- Validate input
+
+====================================================
+📁 CẤU TRÚC DỰ ÁN
+====================================================
+
+/project-root
+  /server
+    /routes
+    /services
+    /middleware
+    /config
+    /utils
+  /ai-dashboard
+    /src
+      /pages
+      /components
+      /hooks
+      /services
+  /database
+    schema.sql
+  docker-compose.yml
+
+====================================================
+🔌 API ENDPOINTS
+====================================================
+
+POST /api/login
+POST /api/upload
+POST /api/chat
+GET  /api/health
+
+====================================================
+🌐 ENV CONFIG
+====================================================
+
+Backend (.env):
+- PORT=3001
+- FRONTEND_URL=http://localhost:5173
+- DATABASE_URL=...
+- GOOGLE_API_KEY=...
+- JWT_SECRET=...
+
+Frontend (.env):
+- VITE_API_URL=http://localhost:3001
+
+====================================================
+📡 SOCKET EVENTS
+====================================================
+
+Server emit:
+- upload_done
+- security_alert
+
+Client listen:
+- on('upload_done')
+- on('security_alert')
+
+====================================================
+🚀 YÊU CẦU TRIỂN KHAI
+====================================================
+
+- Code rõ ràng, tách module
+- Có logging
+- Có error handling
+- Có hướng dẫn chạy:
+  - npm install
+  - npm run dev
+
+====================================================
+🎯 OUTPUT MONG MUỐN
+====================================================
+
+1. Code backend đầy đủ
+2. Code frontend đầy đủ
+3. SQL schema
+4. Hướng dẫn chạy local
+5. Hướng dẫn deploy (Docker optional)
+
+====================================================

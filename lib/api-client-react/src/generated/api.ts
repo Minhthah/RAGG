@@ -23,6 +23,7 @@ import type {
   ChatResponse,
   DashboardStats,
   Document,
+  DocumentDetail,
   Error,
   HealthStatus,
   LatencyPoint,
@@ -516,6 +517,93 @@ export const useUploadDocument = <
 > => {
   return useMutation(getUploadDocumentMutationOptions(options));
 };
+
+/**
+ * @summary Get a document detail with extracted text and scan report
+ */
+export const getGetDocumentDetailUrl = (id: number) => {
+  return `/api/documents/${id}`;
+};
+
+export const getDocumentDetail = async (
+  id: number,
+  options?: RequestInit,
+): Promise<DocumentDetail> => {
+  return customFetch<DocumentDetail>(getGetDocumentDetailUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDocumentDetailQueryKey = (id: number) => {
+  return [`/api/documents/${id}`] as const;
+};
+
+export const getGetDocumentDetailQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDocumentDetail>>,
+  TError = ErrorType<Error>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDocumentDetail>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDocumentDetailQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getDocumentDetail>>
+  > = ({ signal }) => getDocumentDetail(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDocumentDetail>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetDocumentDetailQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDocumentDetail>>
+>;
+export type GetDocumentDetailQueryError = ErrorType<Error>;
+
+/**
+ * @summary Get a document detail with extracted text and scan report
+ */
+
+export function useGetDocumentDetail<
+  TData = Awaited<ReturnType<typeof getDocumentDetail>>,
+  TError = ErrorType<Error>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getDocumentDetail>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDocumentDetailQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Delete a document and its chunks

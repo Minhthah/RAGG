@@ -23,7 +23,7 @@
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
-    "pdf-parse": "^2.1.4",
+    "pdfjs-dist": "^4.10.38",
     "pino": "^9",
     "pino-http": "^10",
     "socket.io": "^4.8.1"

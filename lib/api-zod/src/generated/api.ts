@@ -85,6 +85,8 @@ export const ListDocumentsResponseItem = zod.object({
   status: zod.string(),
   summary: zod.string().nullish(),
   uploadedBy: zod.string().nullish(),
+  sha256: zod.string().nullish(),
+  scanVerdict: zod.string().nullish(),
   createdAt: zod.string(),
 });
 export const ListDocumentsResponse = zod.array(ListDocumentsResponseItem);
@@ -105,6 +107,63 @@ export const UploadDocumentResponse = zod.object({
   status: zod.string(),
   summary: zod.string().nullish(),
   uploadedBy: zod.string().nullish(),
+  sha256: zod.string().nullish(),
+  scanVerdict: zod.string().nullish(),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Get a document detail with extracted text and scan report
+ */
+export const GetDocumentDetailParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetDocumentDetailResponse = zod.object({
+  id: zod.number(),
+  filename: zod.string(),
+  mimeType: zod.string(),
+  sizeBytes: zod.number(),
+  chunkCount: zod.number(),
+  status: zod.string(),
+  summary: zod.string().nullish(),
+  uploadedBy: zod.string().nullish(),
+  sha256: zod.string().nullish(),
+  scanVerdict: zod.string().nullish(),
+  scanReport: zod
+    .union([
+      zod.object({
+        verdict: zod.enum(["clean", "warning", "dangerous"]),
+        signatureValid: zod.boolean(),
+        detectedType: zod.string(),
+        threats: zod.array(
+          zod.object({
+            code: zod.string(),
+            severity: zod.enum(["low", "medium", "high"]),
+            message: zod.string(),
+          }),
+        ),
+        pii: zod.array(
+          zod.object({
+            type: zod.string(),
+            count: zod.number(),
+            samples: zod.array(zod.string()),
+          }),
+        ),
+        urls: zod.array(zod.string()),
+        stats: zod.object({
+          pages: zod.number(),
+          words: zod.number(),
+          lines: zod.number(),
+          chars: zod.number(),
+        }),
+        scannedAt: zod.string(),
+      }),
+      zod.null(),
+    ])
+    .optional(),
+  extractedText: zod.string().nullish(),
+  extractedTextTruncated: zod.boolean(),
   createdAt: zod.string(),
 });
 

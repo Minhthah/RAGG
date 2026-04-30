@@ -8,6 +8,10 @@ import { logger } from "./lib/logger";
 
 const app: Express = express();
 
+// Behind Replit's reverse proxy — trust the immediate hop so X-Forwarded-For
+// is honoured by express-rate-limit without throwing ERR_ERL_UNEXPECTED_X_FORWARDED_FOR.
+app.set("trust proxy", 1);
+
 app.use(
   pinoHttp({
     logger,

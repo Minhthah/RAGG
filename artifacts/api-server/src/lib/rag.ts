@@ -41,23 +41,46 @@ export function chunkText(text: string): string[] {
   return out.filter(Boolean);
 }
 
+export interface ExtractResult {
+  text: string;
+  pageCount: number;
+}
+
 export async function extractText(
   buffer: Buffer,
   mimeType: string,
   filename: string,
-): Promise<string> {
+): Promise<ExtractResult> {
   if (mimeType === "text/plain" || filename.toLowerCase().endsWith(".txt")) {
-    return buffer.toString("utf-8");
+    const text = buffer.toString("utf-8");
+    return { text, pageCount: 0 };
   }
   if (
     mimeType === "application/pdf" ||
     filename.toLowerCase().endsWith(".pdf")
   ) {
-    const { PDFParse } = await import("pdf-parse");
-    const parser = new PDFParse({ data: new Uint8Array(buffer) });
-    const result = await parser.getText();
-    await parser.destroy();
-    return result.text;
+    // Use pdfjs-dist legacy build — works in Node without canvas/DOM polyfills
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const loadingTask = pdfjs.getDocument({
+      data: new Uint8Array(buffer),
+      isEvalSupported: false,
+      disableFontFace: true,
+      useSystemFonts: false,
+    });
+    const doc = await loadingTask.promise;
+    const pages: string[] = [];
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p);
+      const content = await page.getTextContent();
+      const pageText = content.items
+        .map((it) => ("str" in it ? it.str : ""))
+        .join(" ");
+      pages.push(pageText);
+      page.cleanup();
+    }
+    const pageCount = doc.numPages;
+    await doc.destroy();
+    return { text: pages.join("\n\n"), pageCount };
   }
   throw new Error(`Định dạng tệp không hỗ trợ: ${mimeType}`);
 }

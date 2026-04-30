@@ -17,5 +17,9 @@ export interface Document {
   summary?: string | null;
   /** @nullable */
   uploadedBy?: string | null;
+  /** @nullable */
+  sha256?: string | null;
+  /** @nullable */
+  scanVerdict?: string | null;
   createdAt: string;
 }

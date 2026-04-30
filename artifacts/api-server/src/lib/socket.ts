@@ -50,8 +50,11 @@ export function emitUploadDone(payload: {
 }
 
 export function emitSecurityAlert(payload: {
-  level: "info" | "warn" | "error";
+  level?: "info" | "warn" | "error";
+  severity?: "low" | "medium" | "high";
   message: string;
+  documentId?: number;
+  filename?: string;
 }): void {
   io?.emit("security_alert", payload);
 }

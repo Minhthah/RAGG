@@ -60,6 +60,80 @@ export interface Document {
   summary?: string | null;
   /** @nullable */
   uploadedBy?: string | null;
+  /** @nullable */
+  sha256?: string | null;
+  /** @nullable */
+  scanVerdict?: string | null;
+  createdAt: string;
+}
+
+export type ScanThreatSeverity =
+  (typeof ScanThreatSeverity)[keyof typeof ScanThreatSeverity];
+
+export const ScanThreatSeverity = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+} as const;
+
+export interface ScanThreat {
+  code: string;
+  severity: ScanThreatSeverity;
+  message: string;
+}
+
+export interface ScanPii {
+  type: string;
+  count: number;
+  samples: string[];
+}
+
+export interface ScanStats {
+  pages: number;
+  words: number;
+  lines: number;
+  chars: number;
+}
+
+export type ScanReportVerdict =
+  (typeof ScanReportVerdict)[keyof typeof ScanReportVerdict];
+
+export const ScanReportVerdict = {
+  clean: "clean",
+  warning: "warning",
+  dangerous: "dangerous",
+} as const;
+
+export interface ScanReport {
+  verdict: ScanReportVerdict;
+  signatureValid: boolean;
+  detectedType: string;
+  threats: ScanThreat[];
+  pii: ScanPii[];
+  urls: string[];
+  stats: ScanStats;
+  scannedAt: string;
+}
+
+export interface DocumentDetail {
+  id: number;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  chunkCount: number;
+  status: string;
+  /** @nullable */
+  summary?: string | null;
+  /** @nullable */
+  uploadedBy?: string | null;
+  /** @nullable */
+  sha256?: string | null;
+  /** @nullable */
+  scanVerdict?: string | null;
+  scanReport?: ScanReport | null;
+  /** @nullable */
+  extractedText?: string | null;
+  extractedTextTruncated: boolean;
   createdAt: string;
 }
 

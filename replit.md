@@ -44,11 +44,37 @@ Frontend (wouter):
 
 Backend (Express, mounted under `/api`):
 - `GET /healthz`
-- `POST /auth/login`, `GET /auth/me`
-- `GET /documents`, `POST /documents/upload`, `DELETE /documents/:id`
+- `POST /auth/login`, `POST /auth/register`, `GET /auth/me`
+- `GET /documents`, `GET /documents/:id` (detail + scan report + extracted
+  text), `POST /documents/upload`, `DELETE /documents/:id`
 - `POST /chat`, `GET /chat/history`
 - `GET /dashboard/stats`, `GET /dashboard/activity`, `GET /dashboard/query-latency`
 - `GET /logs?level=...`
+
+## File scanning pipeline
+
+On upload, every file is parsed (PDF via `pdfjs-dist` legacy build, TXT direct)
+and then scanned by `artifacts/api-server/src/lib/scan.ts`:
+
+- Magic-byte signature check vs declared MIME (`%PDF-` for PDF; printable ratio
+  for TXT)
+- SHA-256 hash of the raw bytes
+- PDF threat tokens scanned in the raw header (`/JavaScript`, `/JS`, `/Launch`,
+  `/OpenAction`, `/AA`, `/EmbeddedFile`, `/RichMedia`, `/SubmitForm`, `/URI`)
+- Text threat patterns: `<script>`, `eval(`, `document.write`, encoded
+  PowerShell, `cmd.exe /c`, large embedded base64, SQL injection hints,
+  `rm -rf /` / `wget|sh` shell payloads, prompt-injection
+- PII detection (with masked samples): email, VN phone, CMND/CCCD, Luhn-valid
+  credit cards, IPs, bank accounts
+- URL extraction
+- Verdict: `dangerous` if any high-severity threat → document marked
+  `blocked`, **not** chunked into RAG, `security_alert` emitted; `warning` if
+  medium threats or any PII; otherwise `clean`.
+
+Result is stored in `documents.scan_report` (jsonb), `scan_verdict`, `sha256`,
+and `extracted_text` (capped at 200KB). The web UI exposes a "Document detail"
+dialog (`Upload` page → row click) with three tabs: scan report, summary &
+metadata, and extracted text preview.
 
 ## Database
 
